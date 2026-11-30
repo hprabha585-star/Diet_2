@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificate Demo — SVR Fasting Journal</title>
+<!-- Pinyon Script / Poppins are self-hosted in assets/fonts (see @font-face
+     rules at the top of certificate.css) — no external font CDN needed. -->
+<link rel="stylesheet" href="certificate.css">
+<style>
+  body { margin: 0; padding: 40px 16px 70px; background: #eef1ec; }
+  .demo-shell { max-width: 1020px; margin: 0 auto; }
+  .demo-controls {
+    max-width: 980px; margin: 0 auto 28px; background: #fff; border-radius: 14px;
+    padding: 18px 20px; box-shadow: 0 2px 14px rgba(0,0,0,0.06);
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
+    font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  .demo-controls .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #444; }
+  .demo-controls input, .demo-controls select { padding: 8px 10px; border: 1px solid #ccd2c8; border-radius: 8px; font-size: 14px; }
+  .demo-controls label.chk { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+  .demo-note { max-width: 980px; margin: 0 auto 18px; font: 13px/1.5 -apple-system, sans-serif; color: #5b6a5e; }
+</style>
+</head>
+<body>
+
+<div class="demo-shell">
+  <p class="demo-note">
+    This page is a live demo of the certificate component. Change the fields below —
+    they call <code>SvrfjCertificate.render()</code> exactly the way the real site would,
+    passing in the client's name, their completion date, and whether they've actually
+    finished a 24-hour water fast.
+  </p>
+
+  <div class="demo-controls">
+    <div class="field">
+      <label for="demo-name">Participant name</label>
+      <input id="demo-name" type="text" value="Surya">
+    </div>
+    <div class="field">
+      <label for="demo-date">Date completed</label>
+      <input id="demo-date" type="date">
+    </div>
+    <label class="chk field" style="flex-direction:row;">
+      <input id="demo-completed" type="checkbox" checked>
+      hasCompletedWaterFasting
+    </label>
+  </div>
+
+  <div id="certificate-root"></div>
+</div>
+
+<!-- Renders the certificate to a downloadable PNG. Self-hosted (not loaded
+     from a CDN) so the download button keeps working even if a visitor's
+     network, ad-blocker, or corporate firewall blocks third-party scripts —
+     drop the whole certificate/ folder onto any host, no build step needed. -->
+<script src="assets/html2canvas.min.js"></script>
+<script src="certificate.js"></script>
+<script>
+  function renderDemo() {
+    SvrfjCertificate.render({
+      containerSelector: '#certificate-root',
+      hasCompletedWaterFasting: document.getElementById('demo-completed').checked,
+      participantName: document.getElementById('demo-name').value,
+      dateCompleted: document.getElementById('demo-date').value || new Date()
+    });
+  }
+  document.getElementById('demo-date').valueAsDate = new Date();
+  document.getElementById('demo-name').addEventListener('input', renderDemo);
+  document.getElementById('demo-date').addEventListener('change', renderDemo);
+  document.getElementById('demo-completed').addEventListener('change', renderDemo);
+  renderDemo();
+</script>
+</body>
+</html>

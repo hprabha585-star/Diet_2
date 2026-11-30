@@ -1,0 +1,167 @@
+/* ==========================================================================
+   SVR Fasting Journal — Water Fasting Completion Certificate
+   Self-contained component: certificate.html + certificate.css + certificate.js
+
+   The visual design (border, meditating illustration, gold badge, signature,
+   all static copy) is the coach's own exported certificate image, used as
+   the background. Only two things are ever drawn on top of it in HTML:
+   the participant's name and the completion date — see certificate.js.
+   ========================================================================== */
+
+/* Self-hosted fonts (no Google Fonts CDN dependency) — keeps the component
+   drop-in portable on any host and avoids web-font-load races with
+   html2canvas when the user clicks download. */
+@font-face {
+  font-family: 'Pinyon Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/pinyon-script-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/poppins-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/poppins-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  --cert-gold: #d5a553;
+  --cert-dark-green: #1a2b21;
+  --cert-ink: #1c1c1c;
+  --cert-w: 1800;   /* natural pixel size of certificate-template.jpg */
+  --cert-h: 1262;
+}
+
+.svrfj-cert-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+/* ---- Locked state (water fast not yet completed) ---------------------- */
+.svrfj-cert-locked {
+  max-width: 980px;
+  margin: 0 auto;
+  background: linear-gradient(160deg, #f3f6f2 0%, #ffffff 60%);
+  border: 2px dashed #c7cfc5;
+  border-radius: 18px;
+  padding: 56px 32px;
+  text-align: center;
+  color: var(--cert-dark-green);
+}
+.svrfj-cert-locked .svrfj-lock-icon { font-size: 44px; line-height: 1; }
+.svrfj-cert-locked h3 {
+  margin: 14px 0 6px; font-size: 21px; font-weight: 800;
+}
+.svrfj-cert-locked p { margin: 0; color: #5b6a5e; font-size: 15px; max-width: 420px; margin: 0 auto; }
+
+/* ---- Certificate: fixed internal canvas, scaled responsively ---------- */
+/* .svrfj-cert-outer is the responsive box the page lays out normally.
+   .svrfj-cert-inner is a FIXED 1800x1262px canvas, scaled down with a CSS
+   transform to fit the outer box. Every child position below is a literal
+   pixel measured straight off the certificate image, so nothing drifts —
+   and because it's a transform (not a resize), html2canvas can capture the
+   inner node at full native resolution regardless of on-screen size. */
+.svrfj-cert-outer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1800 / 1262;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 10px 34px rgba(26, 43, 33, 0.18);
+}
+.svrfj-cert-inner {
+  position: absolute;
+  top: 0; left: 0;
+  width: 1800px;
+  height: 1262px;
+  transform-origin: top left;
+  background-image: url('assets/certificate-template.jpg');
+  background-size: 1800px 1262px;
+  background-repeat: no-repeat;
+}
+
+/* Dynamic participant name — centered in the blank band left open by the
+   template, elegant cursive, with its own gold underline that hugs the
+   text (so it looks right whether the name is short or long). */
+.svrfj-cert-name-row {
+  position: absolute;
+  left: 0; width: 1800px;
+  top: 440px; height: 150px;
+  display: flex; align-items: center; justify-content: center;
+}
+.svrfj-cert-name {
+  font-family: 'Pinyon Script', 'Dancing Script', cursive;
+  font-size: 115px;
+  line-height: 1;
+  color: var(--cert-ink);
+  padding: 0 34px 10px;
+  border-bottom: 3px solid var(--cert-gold);
+  white-space: nowrap;
+  max-width: 1700px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dynamic completion date — same bold sans used for "Fast Duration: 24
+   Hours" right below it, which stays static (it's still part of the
+   underlying image). */
+.svrfj-cert-date {
+  position: absolute;
+  left: 942px; top: 912px;
+  font-family: 'Poppins', -apple-system, sans-serif;
+  font-weight: 700;
+  font-size: 46px;
+  color: var(--cert-ink);
+  white-space: nowrap;
+}
+
+/* Static "Fast Duration: 24 Hours" value — the whole two-line value block
+   (date + duration) was removed from the template image during patching
+   (their bounding boxes overlapped too tightly to separate), so this line
+   is redrawn here as plain static HTML, in the same position/style as it
+   had in the original artwork. It never changes. */
+.svrfj-cert-duration {
+  position: absolute;
+  left: 942px; top: 958px;
+  font-family: 'Poppins', -apple-system, sans-serif;
+  font-weight: 700;
+  font-size: 46px;
+  color: var(--cert-ink);
+  white-space: nowrap;
+}
+
+/* ---- Download button ---------------------------------------------------*/
+.svrfj-cert-actions {
+  display: flex; justify-content: center; margin-top: 22px;
+}
+.svrfj-cert-download-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: linear-gradient(135deg, var(--cert-gold), #b9893a);
+  color: #1a1206;
+  font-weight: 800; font-size: 16px;
+  border: none; border-radius: 999px;
+  padding: 14px 30px;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(181, 138, 58, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.svrfj-cert-download-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(181, 138, 58, 0.5); }
+.svrfj-cert-download-btn:disabled { opacity: 0.65; cursor: wait; transform: none; }
+.svrfj-cert-download-btn svg { width: 19px; height: 19px; flex: none; }
+.svrfj-cert-status {
+  text-align: center; margin-top: 10px; font-size: 13px; color: #6B6F63; min-height: 18px;
+}
+
+@media (max-width: 560px) {
+  .svrfj-cert-download-btn { width: 100%; justify-content: center; }
+}
