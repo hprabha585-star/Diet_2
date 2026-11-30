@@ -133,6 +133,7 @@ function renderRoster() {
             <button onclick="openAdminPauseModal(${c.id}, ${c.fastingPause.active})">${c.fastingPause.active ? 'Resume fasting' : 'Pause fasting'}</button>
             <button onclick="openClientDetail(${c.id})">View details, BMI &amp; medical notes</button>
             <button onclick="openResetPasswordModal(${c.id})">Reset password</button>
+            ${c.hasProtocolAccess ? `<button onclick="resetClientProgress(${c.id}, '${jsStr(c.name)}')" style="color:#B23B3B;">Reset protocol progress</button>` : ''}
             <button onclick="deleteClient(${c.id}, '${jsStr(c.name)}')" style="color:#B23B3B;">Delete client</button>
           </div>
         </div>
@@ -239,6 +240,18 @@ async function submitResetPassword() {
     errEl.textContent = err.message;
     errEl.style.display = 'block';
   }
+}
+
+// Clears a client's day-by-day checklist/water/streak/achievement history
+// and restarts them on Day 1 — fixes a renewed (or re-assigned) client whose
+// new cycle was showing a previous cycle's completion data on the same day
+// number. Their coach-assigned programme (regimen) and weight log are left
+// alone; this is the "reset" counterpart to approving a renewal payment,
+// which now does the same thing automatically.
+async function resetClientProgress(id, name) {
+  if (!confirm(`Reset ${name}'s protocol progress?\n\nThis clears all their day-by-day checklist, water and streak history, and restarts them on Day 1. Their coach-assigned programme and weight log are not affected. This cannot be undone.`)) return;
+  try { await apiRequest(`/admin/clients/${id}/reset-progress`, { method: 'POST', body: { restartDay: true } }); await loadRoster(); }
+  catch (err) { alert(err.message); }
 }
 
 /* ---- Pause / resume (coach-initiated) ---- */
