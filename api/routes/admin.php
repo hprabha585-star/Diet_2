@@ -101,6 +101,22 @@ route('POST', '/clients/:id/reset-password', function ($p) {
     return ['ok' => true];
 });
 
+/**
+ * Manual "fix a stuck/duplicated renewal" button for the admin dashboard:
+ * wipes this client's checklist/water/achievement history (see
+ * reset_protocol_progress()) so every protocol day shows a clean slate, and
+ * by default also restarts them cleanly on Day 1 (pass restartDay:false in
+ * the body to wipe the data only, without moving their current day).
+ */
+route('POST', '/clients/:id/reset-progress', function ($p) {
+    $c = find_client($p['id']);
+    $client = reset_protocol_progress($c['id']) ?: $c;
+    if (!has_body('restartDay') || truthy(in_body('restartDay'))) {
+        $client = save('users', $client, ['challengeStartDate' => today_local()]);
+    }
+    return ['client' => safe_user($client)];
+}, ['err' => 'Could not reset this client\'s progress']);
+
 route('POST', '/clients/:id/pause', function ($p) {
     $c = find_client($p['id']);
     if (truthy(in_body('pause'))) {
@@ -397,6 +413,13 @@ route('POST', '/payments/:id/approve', function ($p) {
     }
     $ch['hadPaidPlan'] = true;
     $client = save('users', $client, $ch);
+
+    // challengeStartDate was just reset to today, so the client is back on
+    // Day 1 — wipe their previous cycle's day-numbered progress now, before
+    // they can hit a "Day 1" that still shows an old cycle's completion data.
+    // (A brand-new client has nothing to wipe, so this is a harmless no-op
+    // on a first-ever payment.)
+    if ($mode !== 'tracker') $client = reset_protocol_progress($client['id']) ?: $client;
 
     if ($client['referredBy']) {
         if (count_rows('payments', ['userId' => $client['id'], 'status' => 'approved']) === 1) {
