@@ -173,6 +173,42 @@ function apply_scoring($user, $day) {
     return array_merge($dayResult, $totals);
 }
 
+/**
+ * Wipes a client's day-numbered protocol progress so a fresh cycle (a renewal,
+ * or any new protocol-plan approval) starts clean on Day 1 instead of showing
+ * whatever was logged on "day 1" of a previous cycle.
+ *
+ * Why this is needed: `checklist_logs` is unique per (userId, day) — the day
+ * is just a plain 1..challengeLengthDays counter, with no notion of "which
+ * cycle". When a renewal resets challengeStartDate back to today, the client
+ * is immediately back on day 1, 2, 3… which collide with the SAME rows their
+ * previous cycle already wrote (completion %, water intake, ticked items —
+ * cascades to checklist_items/water_entries via the FK). Deleting those rows
+ * clears the stale data without touching anything from other tables.
+ *
+ * Deliberately left alone:
+ *  - `regimens` (+ its meals/milestones) — the coach's day-by-day programme
+ *    content, meant to be reused across cycles, not client progress.
+ *  - `weight_logs` — keyed by real date, not challenge day; a legitimate
+ *    history the client/coach likely still wants to see.
+ *  - `streakBest` — kept as a lifetime personal record.
+ *  - achievements not tied to a protocol day (e.g. Fasting Tracker badges).
+ */
+function reset_protocol_progress($userId) {
+    destroy('checklist_logs', ['userId' => $userId]); // cascades: checklist_items, water_entries
+
+    $staleAchievementIds = array_values(array_map(
+        fn($a) => $a['id'],
+        array_filter(find_all('achievements', ['userId' => $userId]),
+            fn($a) => str_starts_with($a['dedupeKey'] ?? '', 'protocol-day-'))
+    ));
+    if ($staleAchievementIds) destroy('achievements', ['id' => $staleAchievementIds]);
+
+    $user = find_pk('users', $userId);
+    if ($user) $user = save('users', $user, ['points' => 0, 'streakCurrent' => 0]);
+    return $user;
+}
+
 /* ---------------- backfillAccess.js (run once after install/import) ---------------- */
 function backfill_dual_plan_access() {
     $clients = find_all('users', ['role' => 'client']);
